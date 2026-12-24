@@ -139,3 +139,140 @@
     const errorMsg = document.getElementById("error-msg");
     const monthLabel = document.getElementById("month-label");
     const letterModal = document.getElementById("letter-modal");
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const landBlocks = MONTHS.map((name, i) => ({
+      name,
+      x: 24 + i * 52,
+      y: 250 - (i % 3) * 14,
+      w: 44,
+      h: 14,
+      cleared: false
+    }));
+
+    const player = { x: 40, y: 210, vy: 0, r: 14, grounded: false, monthIndex: 0, won: false };
+    const snowflakes = Array.from({ length: 45 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: 1.5 + Math.random() * 2.5,
+      speed: 0.7 + Math.random() * 1.4
+    }));
+
+    let winGlowAlpha = 0;
+    let lastTick = Date.now();
+    let unlocked = false;
+
+    function unlockNow() {
+      if (unlocked) return;
+      unlocked = true;
+      errorMsg.textContent = "";
+      lockScreen.style.display = "none";
+      gameUi.style.display = "block";
+      lastTick = Date.now();
+      requestAnimationFrame(loop);
+    }
+
+    function jump() {
+      if (player.won) return;
+      if (player.grounded) {
+        player.vy = -8.5;
+        player.grounded = false;
+      }
+    }
+
+    function resetGame() {
+      player.x = 40;
+      player.y = 210;
+      player.vy = 0;
+      player.grounded = false;
+      player.monthIndex = 0;
+      player.won = false;
+      winGlowAlpha = 0;
+      landBlocks.forEach((b) => { b.cleared = false; });
+      letterModal.style.display = "none";
+      monthLabel.textContent = "Month: 1 / 12";
+    }
+
+    function update() {
+      const now = Date.now();
+      const dt = Math.min((now - lastTick) / 16.67, 2);
+      lastTick = now;
+
+      for (const flake of snowflakes) {
+        flake.y += flake.speed * dt;
+        if (flake.y > canvas.height) {
+          flake.y = -4;
+          flake.x = Math.random() * canvas.width;
+        }
+      }
+
+      if (!player.won) {
+        player.x += 1.35 * dt;
+        player.vy += 0.42 * dt;
+        player.y += player.vy * dt;
+        player.grounded = false;
+
+        for (let i = 0; i < landBlocks.length; i++) {
+          const b = landBlocks[i];
+          const withinX = player.x + player.r > b.x && player.x - player.r < b.x + b.w;
+          const landing = player.vy >= 0 && player.y + player.r >= b.y && player.y + player.r <= b.y + b.h + 8;
+          if (withinX && landing) {
+            player.y = b.y - player.r;
+            player.vy = 0;
+            player.grounded = true;
+            b.cleared = true;
+            player.monthIndex = Math.max(player.monthIndex, i);
+            monthLabel.textContent = `Month: ${player.monthIndex + 1} / 12 (${b.name})`;
+          }
+        }
+
+        if (player.y > canvas.height + 30) {
+          resetGame();
+        }
+
+        if (player.x >= canvas.width - 36) {
+          player.won = true;
+          letterModal.style.display = "block";
+        }
+      } else {
+        winGlowAlpha = Math.min(0.35, winGlowAlpha + 0.02 * dt);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (player.won) {
+        ctx.fillStyle = `rgba(217, 4, 41, ${winGlowAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      for (const flake of snowflakes) {
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const b of landBlocks) {
+        ctx.fillStyle = b.cleared ? "#22c55e" : "#e2e8f0";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillText(b.name, b.x + 8, b.y + 26);
+      }
+
+      // Bear (player)
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Puppy companion trailing behind
+      const dogX = Math.max(18, player.x - 28);
+      const dogY = Math.min(canvas.height - 24, player.y + 6);
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(dogX, dogY, 9, 0, Math.PI *
