@@ -228,4 +228,17 @@
       requestAnimationFrame(loop);
     }
 
-    document.getElementById("jump-
+    document.getElementById("jump-btn").addEventListener("click", jump);
+    document.getElementById("reset-btn").addEventListener("click", resetGame);
+    document.getElementById("letter-btn").addEventListener("click", toggleLetter);
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
