@@ -9,6 +9,7 @@
       --bg: #0f172a;
       --card: #1e293b;
       --accent: #d90429;
+      --gold: #f59e0b;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
@@ -22,6 +23,61 @@
       place-items: center;
       padding: 16px;
     }
+    .hidden { display: none !important; }
+    .lock-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border-radius: 18px;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .gold-banner {
+      background: var(--gold);
+      color: #0f172a;
+      font-weight: 700;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+    }
+    .chibi-preview {
+      display: block;
+      margin: 14px auto 6px;
+      border-radius: 12px;
+      background: #0b132b;
+    }
+    .snow-strip {
+      padding: 14px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .snow-strip p { color: var(--muted); font-size: 0.95rem; }
+    input {
+      width: 100%;
+      max-width: 240px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1.15rem;
+      text-align: center;
+      letter-spacing: 0.25em;
+    }
+    .cute-btn {
+      padding: 12px 24px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .cute-btn:hover { filter: brightness(1.08); }
+    #error-msg { color: #fb7185; min-height: 20px; font-size: 0.9rem; }
     .panel {
       width: 100%;
       max-width: 720px;
@@ -30,42 +86,6 @@
       padding: 24px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-    #lock-screen {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      text-align: center;
-      max-width: 360px;
-      margin: 24px auto;
-    }
-    #lock-screen p { color: var(--muted); font-size: 0.95rem; }
-    input {
-      width: 100%;
-      padding: 14px 16px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 1.25rem;
-      text-align: center;
-      letter-spacing: 0.35em;
-    }
-    input:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    button {
-      padding: 12px 18px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { filter: brightness(1.08); }
-    #error-msg { color: #fb7185; min-height: 20px; font-size: 0.9rem; }
-    #game-ui { display: none; }
     .hud {
       display: flex;
       justify-content: space-between;
@@ -74,7 +94,16 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    canvas {
+    .hud button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #game-canvas {
       width: 100%;
       height: auto;
       border-radius: 12px;
@@ -90,57 +119,64 @@
       border: 1px solid #334155;
       line-height: 1.6;
     }
-    .letter-footer {
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
   </style>
 </head>
 <body>
-  <main class="panel">
-    <section id="lock-screen" aria-label="Passcode lock screen">
-      <h1>Enter Passcode</h1>
-      <p>Type 2512 to unlock automatically</p>
-      <input
-        id="code-input"
-        type="password"
-        inputmode="numeric"
-        maxlength="4"
-        placeholder="••••"
-        autocomplete="off"
-        autofocus
-      />
-      <div id="error-msg" role="alert"></div>
-    </section>
+  <!-- SCREEN 1: PASSCODE GATE -->
+  <div id="lock-screen" class="screen">
+    <div class="lock-card" id="lock-box">
+      <div class="gold-banner">to my pretty boy</div>
+      <canvas id="preview-canvas" class="chibi-preview" width="190" height="124"></canvas>
+      <div class="snow-strip">
+        <p>passcode</p>
+        <input type="password" id="code-input" maxlength="8" placeholder="••••" inputmode="numeric" autocomplete="off" />
+        <button type="button" class="cute-btn" id="unlock-btn">Unlock</button>
+        <div id="error-msg" role="alert"></div>
+      </div>
+    </div>
+  </div>
 
-    <section id="game-ui" aria-label="Game">
-      <div class="hud">
-        <strong id="month-label">Month: 1 / 12</strong>
-        <div>
-          <button id="jump-btn" type="button">Jump (Space)</button>
-          <button id="reset-btn" type="button">Restart</button>
-        </div>
+  <!-- SCREEN 2: GAME -->
+  <main id="game-ui" class="panel hidden" aria-label="Game">
+    <div class="hud">
+      <strong id="month-label">Month: 1 / 12</strong>
+      <div>
+        <button id="jump-btn" type="button">Jump (Space)</button>
+        <button id="reset-btn" type="button">Restart</button>
       </div>
-      <canvas id="game-canvas" width="672" height="320"></canvas>
-      <div id="letter-modal" class="letter-modal">
-        <h2>You made it through all 12 months!</h2>
-        <p>Happy holidays—bear, puppy, and all 12 winter platforms cleared.</p>
-        <div class="letter-footer">Unlocked cleanly on GitHub Pages.</div>
-      </div>
-    </section>
+    </div>
+    <canvas id="game-canvas" width="672" height="320"></canvas>
+    <div id="letter-modal" class="letter-modal">
+      <h2>You made it through all 12 months!</h2>
+      <p>Happy holidays—bear, puppy, and all 12 winter platforms cleared.</p>
+    </div>
   </main>
 
   <script>
-    const SECRET_CODE = "2512";
+    const SECRET_CODE = "1225";
     const lockScreen = document.getElementById("lock-screen");
-    const gameUi = document.getElementById("game-ui");
     const codeInput = document.getElementById("code-input");
+    const unlockBtn = document.getElementById("unlock-btn");
     const errorMsg = document.getElementById("error-msg");
-    const monthLabel = document.getElementById("month-label");
-    const letterModal = document.getElementById("letter-modal");
+    const gameUI = document.getElementById("game-ui");
+
+    const previewCanvas = document.getElementById("preview-canvas");
+    const pCtx = previewCanvas.getContext("2d");
+    pCtx.fillStyle = "#e2e8f0";
+    pCtx.fillRect(25, 96, 140, 10);
+    pCtx.fillStyle = "#b45309";
+    pCtx.beginPath();
+    pCtx.arc(82, 76, 18, 0, Math.PI * 2);
+    pCtx.fill();
+    pCtx.fillStyle = "#f59e0b";
+    pCtx.beginPath();
+    pCtx.arc(124, 84, 11, 0, Math.PI * 2);
+    pCtx.fill();
+
     const canvas = document.getElementById("game-canvas");
     const ctx = canvas.getContext("2d");
+    const monthLabel = document.getElementById("month-label");
+    const letterModal = document.getElementById("letter-modal");
 
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const landBlocks = MONTHS.map((name, i) => ({
@@ -153,29 +189,30 @@
     }));
 
     const player = { x: 40, y: 210, vy: 0, r: 14, grounded: false, monthIndex: 0, won: false };
-    const snowflakes = Array.from({ length: 45 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: 1.5 + Math.random() * 2.5,
-      speed: 0.7 + Math.random() * 1.4
-    }));
-
-    let winGlowAlpha = 0;
+    let gameStarted = false;
+    let loopStarted = false;
     let lastTick = Date.now();
-    let unlocked = false;
 
-    function unlockNow() {
-      if (unlocked) return;
-      unlocked = true;
-      errorMsg.textContent = "";
-      lockScreen.style.display = "none";
-      gameUi.style.display = "block";
-      lastTick = Date.now();
-      requestAnimationFrame(loop);
+    function unlockFromButton() {
+      const entered = codeInput.value.replace(/\D/g, "").trim();
+      if (entered === SECRET_CODE) {
+        errorMsg.textContent = "";
+        lockScreen.classList.add("hidden");
+        gameUI.classList.remove("hidden");
+        gameStarted = true;
+        lastTick = Date.now();
+        if (!loopStarted) {
+          loopStarted = true;
+          requestAnimationFrame(loop);
+        }
+      } else {
+        errorMsg.textContent = "Wrong passcode. Try 1225.";
+        codeInput.focus();
+      }
     }
 
     function jump() {
-      if (player.won) return;
+      if (!gameStarted || player.won) return;
       if (player.grounded) {
         player.vy = -8.5;
         player.grounded = false;
@@ -189,7 +226,6 @@
       player.grounded = false;
       player.monthIndex = 0;
       player.won = false;
-      winGlowAlpha = 0;
       landBlocks.forEach((b) => { b.cleared = false; });
       letterModal.style.display = "none";
       monthLabel.textContent = "Month: 1 / 12";
@@ -200,61 +236,36 @@
       const dt = Math.min((now - lastTick) / 16.67, 2);
       lastTick = now;
 
-      for (const flake of snowflakes) {
-        flake.y += flake.speed * dt;
-        if (flake.y > canvas.height) {
-          flake.y = -4;
-          flake.x = Math.random() * canvas.width;
+      if (!gameStarted || player.won) return;
+
+      player.x += 1.35 * dt;
+      player.vy += 0.42 * dt;
+      player.y += player.vy * dt;
+      player.grounded = false;
+
+      for (let i = 0; i < landBlocks.length; i++) {
+        const b = landBlocks[i];
+        const withinX = player.x + player.r > b.x && player.x - player.r < b.x + b.w;
+        const landing = player.vy >= 0 && player.y + player.r >= b.y && player.y + player.r <= b.y + b.h + 8;
+        if (withinX && landing) {
+          player.y = b.y - player.r;
+          player.vy = 0;
+          player.grounded = true;
+          b.cleared = true;
+          player.monthIndex = Math.max(player.monthIndex, i);
+          monthLabel.textContent = `Month: ${player.monthIndex + 1} / 12 (${b.name})`;
         }
       }
 
-      if (!player.won) {
-        player.x += 1.35 * dt;
-        player.vy += 0.42 * dt;
-        player.y += player.vy * dt;
-        player.grounded = false;
-
-        for (let i = 0; i < landBlocks.length; i++) {
-          const b = landBlocks[i];
-          const withinX = player.x + player.r > b.x && player.x - player.r < b.x + b.w;
-          const landing = player.vy >= 0 && player.y + player.r >= b.y && player.y + player.r <= b.y + b.h + 8;
-          if (withinX && landing) {
-            player.y = b.y - player.r;
-            player.vy = 0;
-            player.grounded = true;
-            b.cleared = true;
-            player.monthIndex = Math.max(player.monthIndex, i);
-            monthLabel.textContent = `Month: ${player.monthIndex + 1} / 12 (${b.name})`;
-          }
-        }
-
-        if (player.y > canvas.height + 30) {
-          resetGame();
-        }
-
-        if (player.x >= canvas.width - 36) {
-          player.won = true;
-          letterModal.style.display = "block";
-        }
-      } else {
-        winGlowAlpha = Math.min(0.35, winGlowAlpha + 0.02 * dt);
+      if (player.y > canvas.height + 30) resetGame();
+      if (player.x >= canvas.width - 36) {
+        player.won = true;
+        letterModal.style.display = "block";
       }
     }
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (player.won) {
-        ctx.fillStyle = `rgba(217, 4, 41, ${winGlowAlpha})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      for (const flake of snowflakes) {
-        ctx.beginPath();
-        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
 
       for (const b of landBlocks) {
         ctx.fillStyle = b.cleared ? "#22c55e" : "#e2e8f0";
@@ -264,15 +275,37 @@
         ctx.fillText(b.name, b.x + 8, b.y + 26);
       }
 
-      // Bear (player)
       ctx.fillStyle = "#b45309";
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Puppy companion trailing behind
       const dogX = Math.max(18, player.x - 28);
       const dogY = Math.min(canvas.height - 24, player.y + 6);
       ctx.fillStyle = "#f59e0b";
       ctx.beginPath();
-      ctx.arc(dogX, dogY, 9, 0, Math.PI *
+      ctx.arc(dogX, dogY, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    unlockBtn.addEventListener("click", unlockFromButton);
+    codeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") unlockFromButton();
+    });
+    document.getElementById("jump-btn").addEventListener("click", jump);
+    document.getElementById("reset-btn").addEventListener("click", resetGame);
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && gameStarted) {
+        e.preventDefault();
+        jump();
+      }
+    });
+  </script>
+</body>
+</html>
