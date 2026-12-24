@@ -2,126 +2,321 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>12 Months Winter Jump</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>to my pretty boy</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --accent: #d90429;
-      --gold: #f59e0b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-    }
-    .hidden { display: none !important; }
-    .lock-card {
+
+    body, html {
       width: 100%;
-      max-width: 360px;
-      background: var(--card);
-      border-radius: 18px;
+      height: 100%;
       overflow: hidden;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      background-color: #1b2a41;
+      font-family: 'Quicksand', sans-serif;
     }
-    .gold-banner {
-      background: var(--gold);
-      color: #0f172a;
-      font-weight: 700;
-      padding: 10px 16px;
-      font-size: 0.95rem;
-    }
-    .chibi-preview {
+
+    canvas {
       display: block;
-      margin: 14px auto 6px;
-      border-radius: 12px;
-      background: #0b132b;
+      width: 100%;
+      height: 100%;
     }
-    .snow-strip {
-      padding: 14px 20px 22px;
+
+    .screen {
+      position: fixed;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      z-index: 10;
     }
-    .snow-strip p { color: var(--muted); font-size: 0.95rem; }
-    input {
+
+    .hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 1. PASSCODE GATE */
+    #lock-screen {
+      background: rgba(18, 28, 45, 0.55);
+      backdrop-filter: blur(5px);
+      padding: 20px;
+    }
+
+    .lock-card {
       width: 100%;
-      max-width: 240px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 1.15rem;
+      max-width: 400px;
       text-align: center;
-      letter-spacing: 0.25em;
     }
-    .cute-btn {
-      padding: 12px 24px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 700;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-    .cute-btn:hover { filter: brightness(1.08); }
-    #error-msg { color: #fb7185; min-height: 20px; font-size: 0.9rem; }
-    .panel {
-      width: 100%;
-      max-width: 720px;
-      background: var(--card);
+
+    .gold-banner {
+      background: #1b283c;
+      border: 2.5px solid #e9c46a;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      padding: 15px 24px;
       border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      margin-bottom: 12px;
+      color: #f4d58d;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: lowercase;
     }
-    .hud {
+
+    .chibi-preview {
+      margin: 0 auto 8px;
+      width: 190px;
+      height: 124px;
+    }
+
+    .snow-strip {
+      background: #f4f8fb;
+      border: 3px solid #ffffff;
+      padding: 24px 22px 28px;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(10, 18, 30, 0.45);
+    }
+
+    .snow-strip p {
+      font-weight: 700;
+      font-size: 18px;
+      color: #2b3a4a;
+      margin-bottom: 16px;
+      text-transform: lowercase;
+    }
+
+    #code-input {
+      width: 180px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      text-align: center;
+      letter-spacing: 8px;
+      padding: 10px 12px;
+      border: 2.5px solid #cbd8e2;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1b2a41;
+      outline: none;
+      margin-bottom: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #code-input:focus {
+      border-color: #d62828;
+    }
+
+    .cute-btn {
+      display: inline-block;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 12px 26px;
+      background: #d62828;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 5px 0 #9b1c1c;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .cute-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #9b1c1c;
+    }
+
+    #error-msg {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #d62828;
+      min-height: 18px;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .shake {
+      animation: shake 0.3s ease;
+    }
+
+    /* 2. GAME UI & UNOBSTRUCTED CELEBRATION */
+    #game-ui {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #hud {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      right: 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      gap: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f4d58d;
+      text-shadow: 0 2px 6px rgba(15, 25, 40, 0.85);
+    }
+
+    #tap-hint {
+      position: absolute;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(27, 42, 65, 0.85);
+      color: #f4d58d;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      border: 1.5px solid rgba(244, 213, 141, 0.55);
+      transition: opacity 0.4s ease;
+    }
+
+    #win-title {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      background: rgba(255, 240, 243, 0.96);
+      border: 2.5px solid #d62828;
+      border-radius: 999px;
+      box-shadow: 0 8px 22px rgba(120, 15, 30, 0.35);
+      padding: 12px 28px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #c1121f;
+      text-transform: lowercase;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    #win-title.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Positioned directly underneath the December block */
+    #to-map-btn {
+      position: absolute;
+      transform: translateX(-50%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      text-transform: lowercase;
+      white-space: nowrap;
+      font-size: 15px;
+      padding: 11px 22px;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    #to-map-btn.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+      pointer-events: auto;
+    }
+
+    #to-map-btn:active {
+      transform: translateX(-50%) translateY(4px);
+    }
+
+    /* 3. ILLUSTRATED MAP & HUGE FULL-SCREEN BLANK LETTER */
+    #letter-screen {
+      background: #7ec4cf;
+      z-index: 20;
+    }
+
+    #flight-canvas {
+      position: absolute;
+      inset: 0;
+    }
+
+    #paper-modal {
+      position: relative;
+      z-index: 25;
+      background: #fffdf7;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 39px,
+        #eadfc8 40px
+      );
+      border: 3px solid #d6c7ab;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(15, 28, 45, 0.48);
+      width: 99vw;
+      height: 98vh;
+      overflow-y: auto;
+      padding: 36px 48px 44px;
+      color: #2c2623;
+      transform: scaleY(0.05) scaleX(0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    #paper-modal.open {
+      transform: scaleY(1) scaleX(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #c1121f;
+      margin-bottom: 22px;
+      border-bottom: 2px dashed #d6c7ab;
+      padding-bottom: 14px;
     }
-    .hud button {
-      padding: 10px 16px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #fff;
+
+    .letter-body {
+      font-size: 21px;
       font-weight: 600;
-      cursor: pointer;
+      line-height: 40px;
+      color: #23201e;
+      white-space: pre-line;
+      min-height: 80vh;
+      user-select: text;
+      -webkit-user-select: text;
     }
-    #game-canvas {
-      width: 100%;
-      height: auto;
-      border-radius: 12px;
-      background: #0b132b;
-      display: block;
-    }
-    .letter-modal {
-      display: none;
-      margin-top: 16px;
-      padding: 18px;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      line-height: 1.6;
+
+    .letter-footer {
+      margin-top: 28px;
+      text-align: right;
     }
   </style>
 </head>
 <body>
+
+  <canvas id="game-canvas"></canvas>
+
   <!-- SCREEN 1: PASSCODE GATE -->
   <div id="lock-screen" class="screen">
     <div class="lock-card" id="lock-box">
@@ -129,183 +324,67 @@
       <canvas id="preview-canvas" class="chibi-preview" width="190" height="124"></canvas>
       <div class="snow-strip">
         <p>passcode</p>
-        <input type="password" id="code-input" maxlength="8" placeholder="••••" inputmode="numeric" autocomplete="off" />
-        <button type="button" class="cute-btn" id="unlock-btn">Unlock</button>
-        <div id="error-msg" role="alert"></div>
+        <input type="password" id="code-input" maxlength="8" placeholder="••••" inputmode="numeric" />
+        <br />
+        <button class="cute-btn" id="unlock-btn">Unlock</button>
+        <div id="error-msg"></div>
       </div>
     </div>
   </div>
 
-  <!-- SCREEN 2: GAME -->
-  <main id="game-ui" class="panel hidden" aria-label="Game">
-    <div class="hud">
-      <strong id="month-label">Month: 1 / 12</strong>
-      <div>
-        <button id="jump-btn" type="button">Jump (Space)</button>
-        <button id="reset-btn" type="button">Restart</button>
+  <!-- SCREEN 2: IN-GAME HUD & CELEBRATION -->
+  <div id="game-ui" class="hidden">
+    <div id="hud">
+      <div id="month-indicator">January</div>
+      <div>12 Months</div>
+    </div>
+
+    <div id="tap-hint">Click or tap anywhere to jump</div>
+
+    <div id="win-title">happy 1 year anniversary baby</div>
+    <button class="cute-btn" id="to-map-btn">click to view our map</button>
+  </div>
+
+  <!-- SCREEN 3: CLEAR ILLUSTRATED MAP & GIANT BLANK LETTER -->
+  <div id="letter-screen" class="screen hidden">
+    <canvas id="flight-canvas"></canvas>
+
+    <div id="paper-modal">
+      <div class="letter-header">
+        <span>South Korea — Lithuania</span>
+        <span>12.25.2026</span>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- ✏️ TYPE YOUR PARAGRAPH INSIDE THE BLANK SPACE BELOW                   -->
+      <!-- ===================================================================== -->
+      <div class="letter-body"></div>
+      <!-- ===================================================================== -->
+
+      <div class="letter-footer">
+        <button class="cute-btn" style="font-size: 14px; padding: 10px 20px;" onclick="location.reload()">Play Again</button>
       </div>
     </div>
-    <canvas id="game-canvas" width="672" height="320"></canvas>
-    <div id="letter-modal" class="letter-modal">
-      <h2>You made it through all 12 months!</h2>
-      <p>Happy holidays—bear, puppy, and all 12 winter platforms cleared.</p>
-    </div>
-  </main>
+  </div>
 
   <script>
+    /* =========================================
+       1. PASSCODE LOGIC (HIDDEN SO HE MUST GUESS)
+    ========================================= */
     const SECRET_CODE = "1225";
     const lockScreen = document.getElementById("lock-screen");
+    const lockBox = document.getElementById("lock-box");
     const codeInput = document.getElementById("code-input");
     const unlockBtn = document.getElementById("unlock-btn");
     const errorMsg = document.getElementById("error-msg");
     const gameUI = document.getElementById("game-ui");
 
-    const previewCanvas = document.getElementById("preview-canvas");
-    const pCtx = previewCanvas.getContext("2d");
-    pCtx.fillStyle = "#e2e8f0";
-    pCtx.fillRect(25, 96, 140, 10);
-    pCtx.fillStyle = "#b45309";
-    pCtx.beginPath();
-    pCtx.arc(82, 76, 18, 0, Math.PI * 2);
-    pCtx.fill();
-    pCtx.fillStyle = "#f59e0b";
-    pCtx.beginPath();
-    pCtx.arc(124, 84, 11, 0, Math.PI * 2);
-    pCtx.fill();
-
-    const canvas = document.getElementById("game-canvas");
-    const ctx = canvas.getContext("2d");
-    const monthLabel = document.getElementById("month-label");
-    const letterModal = document.getElementById("letter-modal");
-
-    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const landBlocks = MONTHS.map((name, i) => ({
-      name,
-      x: 24 + i * 52,
-      y: 250 - (i % 3) * 14,
-      w: 44,
-      h: 14,
-      cleared: false
-    }));
-
-    const player = { x: 40, y: 210, vy: 0, r: 14, grounded: false, monthIndex: 0, won: false };
     let gameStarted = false;
-    let loopStarted = false;
-    let lastTick = Date.now();
 
-    function unlockFromButton() {
-      const entered = codeInput.value.replace(/\D/g, "").trim();
-      if (entered === SECRET_CODE) {
-        errorMsg.textContent = "";
+    function checkCode() {
+      if (codeInput.value.trim() === SECRET_CODE) {
         lockScreen.classList.add("hidden");
         gameUI.classList.remove("hidden");
         gameStarted = true;
-        lastTick = Date.now();
-        if (!loopStarted) {
-          loopStarted = true;
-          requestAnimationFrame(loop);
-        }
       } else {
-        errorMsg.textContent = "Wrong passcode. Try 1225.";
-        codeInput.focus();
-      }
-    }
 
-    function jump() {
-      if (!gameStarted || player.won) return;
-      if (player.grounded) {
-        player.vy = -8.5;
-        player.grounded = false;
-      }
-    }
-
-    function resetGame() {
-      player.x = 40;
-      player.y = 210;
-      player.vy = 0;
-      player.grounded = false;
-      player.monthIndex = 0;
-      player.won = false;
-      landBlocks.forEach((b) => { b.cleared = false; });
-      letterModal.style.display = "none";
-      monthLabel.textContent = "Month: 1 / 12";
-    }
-
-    function update() {
-      const now = Date.now();
-      const dt = Math.min((now - lastTick) / 16.67, 2);
-      lastTick = now;
-
-      if (!gameStarted || player.won) return;
-
-      player.x += 1.35 * dt;
-      player.vy += 0.42 * dt;
-      player.y += player.vy * dt;
-      player.grounded = false;
-
-      for (let i = 0; i < landBlocks.length; i++) {
-        const b = landBlocks[i];
-        const withinX = player.x + player.r > b.x && player.x - player.r < b.x + b.w;
-        const landing = player.vy >= 0 && player.y + player.r >= b.y && player.y + player.r <= b.y + b.h + 8;
-        if (withinX && landing) {
-          player.y = b.y - player.r;
-          player.vy = 0;
-          player.grounded = true;
-          b.cleared = true;
-          player.monthIndex = Math.max(player.monthIndex, i);
-          monthLabel.textContent = `Month: ${player.monthIndex + 1} / 12 (${b.name})`;
-        }
-      }
-
-      if (player.y > canvas.height + 30) resetGame();
-      if (player.x >= canvas.width - 36) {
-        player.won = true;
-        letterModal.style.display = "block";
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (const b of landBlocks) {
-        ctx.fillStyle = b.cleared ? "#22c55e" : "#e2e8f0";
-        ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "10px system-ui, sans-serif";
-        ctx.fillText(b.name, b.x + 8, b.y + 26);
-      }
-
-      ctx.fillStyle = "#b45309";
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
-      ctx.fill();
-
-      const dogX = Math.max(18, player.x - 28);
-      const dogY = Math.min(canvas.height - 24, player.y + 6);
-      ctx.fillStyle = "#f59e0b";
-      ctx.beginPath();
-      ctx.arc(dogX, dogY, 9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    unlockBtn.addEventListener("click", unlockFromButton);
-    codeInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") unlockFromButton();
-    });
-    document.getElementById("jump-btn").addEventListener("click", jump);
-    document.getElementById("reset-btn").addEventListener("click", resetGame);
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" && gameStarted) {
-        e.preventDefault();
-        jump();
-      }
-    });
-  </script>
-</body>
-</html>
