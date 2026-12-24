@@ -1,219 +1,391 @@
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      snowflakes.forEach((f) => {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>to my pretty boy</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #1b2a41;
+      font-family: 'Quicksand', sans-serif;
     }
-    loop();
 
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      z-index: 10;
+    }
+
+    .hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 1. PASSCODE GATE */
+    #lock-screen {
+      background: rgba(18, 28, 45, 0.55);
+      backdrop-filter: blur(5px);
+      padding: 20px;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+
+    .gold-banner {
+      background: #1b283c;
+      border: 2.5px solid #e9c46a;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      padding: 15px 24px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      color: #f4d58d;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: lowercase;
+    }
+
+    .chibi-preview {
+      margin: 0 auto 8px;
+      width: 190px;
+      height: 124px;
+    }
+
+    .snow-strip {
+      background: #f4f8fb;
+      border: 3px solid #ffffff;
+      padding: 24px 22px 28px;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(10, 18, 30, 0.45);
+    }
+
+    .snow-strip p {
+      font-weight: 700;
+      font-size: 17px;
+      color: #2b3a4a;
+      margin-bottom: 16px;
+    }
+
+    #code-input {
+      width: 180px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      text-align: center;
+      letter-spacing: 8px;
+      padding: 10px 12px;
+      border: 2.5px solid #cbd8e2;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1b2a41;
+      outline: none;
+      margin-bottom: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #code-input:focus {
+      border-color: #d62828;
+    }
+
+    .cute-btn {
+      display: inline-block;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 12px 28px;
+      background: #d62828;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 5px 0 #9b1c1c;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .cute-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #9b1c1c;
+    }
+
+    #error-msg {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #d62828;
+      min-height: 18px;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .shake {
+      animation: shake 0.3s ease;
+    }
+
+    /* 2. GAME UI & TAP HINT */
+    #game-ui {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #hud {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(15, 25, 40, 0.7);
+    }
+
+    #tap-hint {
+      position: absolute;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(27, 42, 65, 0.78);
+      color: #f4d58d;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      border: 1.5px solid rgba(244, 213, 141, 0.5);
+      transition: opacity 0.4s ease;
+    }
+
+    #win-banner {
+      position: absolute;
+      top: 11%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      background: #fff0f3;
+      border: 3px solid #d62828;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(120, 15, 30, 0.35);
+      padding: 24px 28px;
+      text-align: center;
+      width: 90%;
+      max-width: 440px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    #win-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+      pointer-events: auto;
+    }
+
+    #win-banner h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #c1121f;
+      margin-bottom: 16px;
+      text-transform: lowercase;
+    }
+
+    /* 3. ILLUSTRATED MAP & GIANT INSTANT-OPEN LETTER */
+    #letter-screen {
+      background: #7ec4cf;
+      z-index: 20;
+    }
+
+    #flight-canvas {
+      position: absolute;
+      inset: 0;
+    }
+
+    #paper-modal {
+      position: relative;
+      z-index: 25;
+      background: #fffdf7;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 37px,
+        #eadfc8 38px
+      );
+      border: 3px solid #d6c7ab;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 28, 45, 0.48);
+      width: 98vw;
+      height: 96vh;
+      overflow-y: auto;
+      padding: 36px 46px 44px;
+      color: #2c2623;
+      transform: scaleY(0.05) scaleX(0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    #paper-modal.open {
+      transform: scaleY(1) scaleX(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #c1121f;
+      margin-bottom: 22px;
+      border-bottom: 2px dashed #d6c7ab;
+      padding-bottom: 14px;
+    }
+
+    .letter-body {
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 38px;
+      color: #23201e;
+      white-space: pre-line;
+      min-height: 76vh;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .letter-footer {
+      margin-top: 28px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- SCREEN 1: PASSCODE GATE -->
+  <div id="lock-screen" class="screen">
+    <div class="lock-card" id="lock-box">
+      <div class="gold-banner">to my pretty boy</div>
+      <canvas id="preview-canvas" class="chibi-preview" width="190" height="124"></canvas>
+      <div class="snow-strip">
+        <p>Enter passcode to unlock</p>
+        <input type="password" id="code-input" maxlength="8" placeholder="••••" inputmode="numeric" />
+        <br />
+        <button class="cute-btn" id="unlock-btn">Unlock</button>
+        <div id="error-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: IN-GAME HUD & WIN POPUP -->
+  <div id="game-ui" class="hidden">
+    <div id="hud">
+      <div id="month-indicator">December 25</div>
+      <div>12 Months</div>
+    </div>
+
+    <div id="tap-hint">Click or tap anywhere to jump</div>
+
+    <div id="win-banner">
+      <h2>happy 1 year anniversary baby</h2>
+      <button class="cute-btn" id="to-letter-btn">Open Letter</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: CLEAR ILLUSTRATED MAP & GIANT BLANK LETTER -->
+  <div id="letter-screen" class="screen hidden">
+    <canvas id="flight-canvas"></canvas>
+
+    <div id="paper-modal">
+      <div class="letter-header">
+        <span>South Korea — Lithuania</span>
+        <span>12.25.2026</span>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- ✏️ TYPE YOUR PARAGRAPH INSIDE THE BLANK SPACE BELOW                   -->
+      <!-- ===================================================================== -->
+      <div class="letter-body"></div>
+      <!-- ===================================================================== -->
+
+      <div class="letter-footer">
+        <button class="cute-btn" style="font-size: 14px; padding: 10px 20px;" onclick="location.reload()">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
     /* =========================================
-       4. MAP FLIGHT & AUTOMATIC LETTER OPENING
+       1. PASSCODE LOGIC (HIDDEN: 1225)
     ========================================= */
-    const letterScreen = document.getElementById("letter-screen");
-    const flightCanvas = document.getElementById("flight-canvas");
-    const fCtx = flightCanvas.getContext("2d");
-    const paperModal = document.getElementById("paper-modal");
+    const SECRET_CODE = "1225";
+    const lockScreen = document.getElementById("lock-screen");
+    const lockBox = document.getElementById("lock-box");
+    const codeInput = document.getElementById("code-input");
+    const unlockBtn = document.getElementById("unlock-btn");
+    const errorMsg = document.getElementById("error-msg");
+    const gameUI = document.getElementById("game-ui");
 
-    toMapBtn.addEventListener("click", () => {
-      gameUI.classList.add("hidden");
-      letterScreen.classList.remove("hidden");
-      startFlightAnimation();
+    let gameStarted = false;
+
+    function checkCode() {
+      if (codeInput.value.trim() === SECRET_CODE) {
+        lockScreen.classList.add("hidden");
+        gameUI.classList.remove("hidden");
+        gameStarted = true;
+      } else {
+        errorMsg.textContent = "Wrong passcode! Try again.";
+        lockBox.classList.remove("shake");
+        void lockBox.offsetWidth;
+        lockBox.classList.add("shake");
+        codeInput.value = "";
+        codeInput.focus();
+      }
+    }
+
+    unlockBtn.addEventListener("click", checkCode);
+    codeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkCode();
     });
 
-    function startFlightAnimation() {
-      flightCanvas.width = window.innerWidth;
-      flightCanvas.height = window.innerHeight;
-      const fw = flightCanvas.width;
-      const fh = flightCanvas.height;
-      const ms = Math.min(fw / 960, fh / 560);
-      const ox = (fw - 960 * ms) / 2;
-      const oy = (fh - 560 * ms) / 2;
-      const mx = (v) => ox + v * ms;
-      const my = (v) => oy + v * ms;
+    /* =========================================
+       2. CUTE SKETCHY-INK ANIME CHIBI ART + SWAYING ARMS
+       - Matches the cute big-eyed anime chibi style in your reference art
 
-      const lith = { x: mx(210), y: my(205) };
-      const kor = { x: mx(785), y: my(315) };
-      const ctrl = { x: mx(495), y: my(85) };
-
-      const clouds = [
-        { x: fw * 0.14, y: fh * 0.16, s: 0.25 },
-        { x: fw * 0.52, y: fh * 0.12, s: 0.20 },
-        { x: fw * 0.84, y: fh * 0.20, s: 0.22 },
-        { x: fw * 0.35, y: fh * 0.82, s: 0.28 }
-      ];
-
-      let prog = 0;
-      let opened = false;
-
-      function drawCloud(cx, cy) {
-        fCtx.fillStyle = "rgba(255, 255, 255, 0.82)";
-        fCtx.beginPath();
-        fCtx.arc(cx, cy, 18, 0, Math.PI * 2);
-        fCtx.arc(cx + 16, cy - 5, 22, 0, Math.PI * 2);
-        fCtx.arc(cx + 34, cy, 17, 0, Math.PI * 2);
-        fCtx.fill();
-      }
-
-      function drawEnvelope(x, y, ang, isOpen) {
-        fCtx.save();
-        fCtx.translate(x, y);
-        fCtx.rotate(ang);
-
-        fCtx.fillStyle = "rgba(15, 30, 50, 0.22)";
-        fCtx.beginPath();
-        fCtx.roundRect(-24, -12, 48, 32, 6);
-        fCtx.fill();
-
-        fCtx.fillStyle = "#fffdf7";
-        fCtx.strokeStyle = "#2b3a4a";
-        fCtx.lineWidth = 2.5;
-        fCtx.beginPath();
-        fCtx.roundRect(-24, -16, 48, 32, 6);
-        fCtx.fill();
-        fCtx.stroke();
-
-        fCtx.strokeStyle = "#d6c7ab";
-        fCtx.lineWidth = 2;
-        fCtx.beginPath();
-        fCtx.moveTo(-22, 14);
-        fCtx.lineTo(0, -1);
-        fCtx.lineTo(22, 14);
-        fCtx.stroke();
-
-        if (!isOpen) {
-          fCtx.strokeStyle = "#2b3a4a";
-          fCtx.beginPath();
-          fCtx.moveTo(-23, -15);
-          fCtx.lineTo(0, 3);
-          fCtx.lineTo(23, -15);
-          fCtx.stroke();
-
-          fCtx.fillStyle = "#d62828";
-          fCtx.beginPath();
-          fCtx.arc(0, 2, 5.5, 0, Math.PI * 2);
-          fCtx.fill();
-        } else {
-          fCtx.fillStyle = "#f5ebd6";
-          fCtx.strokeStyle = "#2b3a4a";
-          fCtx.beginPath();
-          fCtx.moveTo(-23, -15);
-          fCtx.lineTo(0, -32);
-          fCtx.lineTo(23, -15);
-          fCtx.closePath();
-          fCtx.fill();
-          fCtx.stroke();
-        }
-        fCtx.restore();
-      }
-
-      function anim() {
-        const og = fCtx.createLinearGradient(0, 0, 0, fh);
-        og.addColorStop(0, "#7ec4cf");
-        og.addColorStop(1, "#9cadce");
-        fCtx.fillStyle = og;
-        fCtx.fillRect(0, 0, fw, fh);
-
-        fCtx.fillStyle = "#b5e48c";
-        fCtx.strokeStyle = "#52b788";
-        fCtx.lineWidth = 3;
-        fCtx.beginPath();
-        fCtx.moveTo(mx(95), my(285));
-        fCtx.lineTo(mx(125), my(225));
-        fCtx.lineTo(mx(165), my(115));
-        fCtx.lineTo(mx(225), my(105));
-        fCtx.lineTo(mx(215), my(175));
-        fCtx.lineTo(mx(195), my(195));
-        fCtx.lineTo(mx(340), my(120));
-        fCtx.lineTo(mx(640), my(110));
-        fCtx.lineTo(mx(835), my(155));
-        fCtx.lineTo(mx(785), my(245));
-        fCtx.lineTo(mx(765), my(285));
-        fCtx.lineTo(mx(745), my(360));
-        fCtx.lineTo(mx(665), my(435));
-        fCtx.lineTo(mx(595), my(395));
-        fCtx.lineTo(mx(525), my(445));
-        fCtx.lineTo(mx(465), my(375));
-        fCtx.lineTo(mx(365), my(395));
-        fCtx.lineTo(mx(310), my(325));
-        fCtx.lineTo(mx(215), my(315));
-        fCtx.lineTo(mx(135), my(315));
-        fCtx.closePath();
-        fCtx.fill();
-        fCtx.stroke();
-
-        fCtx.beginPath();
-        fCtx.roundRect(mx(832), my(275), 16 * ms, 68 * ms, 8);
-        fCtx.fill();
-        fCtx.stroke();
-
-        fCtx.fillStyle = "#e63946";
-        fCtx.strokeStyle = "#ffffff";
-        fCtx.lineWidth = 2.5;
-        fCtx.beginPath();
-        fCtx.roundRect(mx(196), my(192), 28 * ms, 24 * ms, 6);
-        fCtx.fill();
-        fCtx.stroke();
-
-        fCtx.beginPath();
-        fCtx.roundRect(mx(774), my(292), 20 * ms, 38 * ms, 8);
-        fCtx.fill();
-        fCtx.stroke();
-
-        fCtx.save();
-        fCtx.setLineDash([10, 8]);
-        fCtx.strokeStyle = "#ffffff";
-        fCtx.lineWidth = 3.5;
-        fCtx.beginPath();
-        fCtx.moveTo(kor.x, kor.y);
-        fCtx.quadraticCurveTo(ctrl.x, ctrl.y, lith.x, lith.y);
-        fCtx.stroke();
-        fCtx.restore();
-
-        const drawPill = (txt, lx, ly) => {
-          fCtx.font = "700 13px 'Quicksand', sans-serif";
-          const tw = fCtx.measureText(txt).width + 24;
-          fCtx.fillStyle = "#1b2a41";
-          fCtx.beginPath();
-          fCtx.roundRect(lx - tw / 2, ly, tw, 26, 13);
-          fCtx.fill();
-          fCtx.fillStyle = "#ffffff";
-          fCtx.textAlign = "center";
-          fCtx.fillText(txt, lx, ly + 17);
-        };
-        drawPill("SOUTH KOREA", kor.x, kor.y + 28 * ms);
-        drawPill("LITHUANIA", lith.x, lith.y + 24 * ms);
-
-        clouds.forEach((cl) => {
-          cl.x += cl.s;
-          if (cl.x > fw + 50) cl.x = -60;
-          drawCloud(cl.x, cl.y);
-        });
-
-        const t = Math.min(prog, 1);
-        const ex = (1 - t) * (1 - t) * kor.x + 2 * (1 - t) * t * ctrl.x + t * t * lith.x;
-        const ey = (1 - t) * (1 - t) * kor.y + 2 * (1 - t) * t * ctrl.y + t * t * lith.y;
-        drawEnvelope(ex, ey, Math.sin(t * Math.PI * 3) * 0.1, opened);
-
-        if (prog < 1) {
-          prog += 0.007;
-          requestAnimationFrame(anim);
-        } else if (!opened) {
-          opened = true;
-          paperModal.classList.add("open");
-          requestAnimationFrame(anim);
-        } else {
-          requestAnimationFrame(anim);
-        }
-      }
-      anim();
-    }
-  </script>
-</body>
-</html>
