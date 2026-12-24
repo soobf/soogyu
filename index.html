@@ -1,536 +1,231 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>to my pretty boy</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12 Months Winter Jump</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #1b2a41; font-family: 'Quicksand', sans-serif; }
-    canvas { display: block; width: 100%; height: 100%; }
-    .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s ease, visibility 0.6s ease; z-index: 10; }
-    .hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    #lock-screen { background: rgba(18, 28, 45, 0.55); backdrop-filter: blur(5px); padding: 20px; }
-    .lock-card { width: 100%; max-width: 400px; text-align: center; }
-    .gold-banner { background: #1b283c; border: 2.5px solid #e9c46a; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); padding: 15px 24px; border-radius: 16px; margin-bottom: 12px; color: #f4d58d; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; text-transform: lowercase; }
-    .chibi-preview { margin: 0 auto 8px; width: 190px; height: 124px; }
-    .snow-strip { background: #f4f8fb; border: 3px solid #ffffff; padding: 24px 22px 28px; border-radius: 22px; box-shadow: 0 12px 28px rgba(10, 18, 30, 0.45); }
-    .snow-strip p { font-weight: 700; font-size: 18px; color: #2b3a4a; margin-bottom: 16px; text-transform: lowercase; }
-    #code-input { width: 180px; font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 24px; text-align: center; letter-spacing: 8px; padding: 10px 12px; border: 2.5px solid #cbd8e2; border-radius: 14px; background: #ffffff; color: #1b2a41; outline: none; margin-bottom: 16px; user-select: text; -webkit-user-select: text; }
-    #code-input:focus { border-color: #d62828; }
-    .cute-btn { display: inline-block; font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 16px; padding: 12px 26px; background: #d62828; color: #ffffff; border: none; border-radius: 14px; box-shadow: 0 5px 0 #9b1c1c; cursor: pointer; transition: transform 0.1s; }
-    .cute-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9b1c1c; }
-    #error-msg { margin-top: 12px; font-size: 14px; font-weight: 700; color: #d62828; min-height: 18px; }
-    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-    .shake { animation: shake 0.3s ease; }
-    #game-ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-    #hud { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 700; color: #f4d58d; text-shadow: 0 2px 6px rgba(15, 25, 40, 0.85); }
-    #tap-hint { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(27, 42, 65, 0.85); color: #f4d58d; padding: 10px 22px; border-radius: 999px; font-size: 15px; font-weight: 700; border: 1.5px solid rgba(244, 213, 141, 0.55); transition: opacity 0.4s ease; }
-    #win-title { position: absolute; top: 56px; left: 50%; transform: translateX(-50%) scale(0.85); background: rgba(255, 240, 243, 0.96); border: 2.5px solid #d62828; border-radius: 999px; box-shadow: 0 8px 22px rgba(120, 15, 30, 0.35); padding: 12px 28px; text-align: center; font-size: 20px; font-weight: 700; color: #c1121f; text-transform: lowercase; white-space: nowrap; opacity: 0; pointer-events: none; transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-    #win-title.show { opacity: 1; transform: translateX(-50%) scale(1); }
-    #to-map-btn { position: absolute; transform: translateX(-50%) scale(0.85); opacity: 0; pointer-events: none; text-transform: lowercase; white-space: nowrap; font-size: 15px; padding: 11px 22px; transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-    #to-map-btn.show { opacity: 1; transform: translateX(-50%) scale(1); pointer-events: auto; }
-    #to-map-btn:active { transform: translateX(-50%) translateY(4px); }
-    #letter-screen { background: #7ec4cf; z-index: 20; }
-    #flight-canvas { position: absolute; inset: 0; }
-    #paper-modal { position: relative; z-index: 25; background: #fffdf7; background-image: repeating-linear-gradient(transparent, transparent 39px, #eadfc8 40px); border: 3px solid #d6c7ab; border-radius: 14px; box-shadow: 0 20px 50px rgba(15, 28, 45, 0.48); width: 99vw; height: 98vh; overflow-y: auto; padding: 36px 48px 44px; color: #2c2623; transform: scaleY(0.05) scaleX(0.35); opacity: 0; pointer-events: none; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; }
-    #paper-modal.open { transform: scaleY(1) scaleX(1); opacity: 1; pointer-events: auto; }
-    .letter-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 700; color: #c1121f; margin-bottom: 22px; border-bottom: 2px dashed #d6c7ab; padding-bottom: 14px; }
-    .letter-body { font-size: 21px; font-weight: 600; line-height: 40px; color: #23201e; white-space: pre-line; min-height: 80vh; user-select: text; -webkit-user-select: text; }
-    .letter-footer { margin-top: 28px; text-align: right; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #d90429;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hud button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 6px;
+    }
+    .hud button:hover { filter: brightness(1.08); }
+    #game-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      background: #0b132b;
+      display: block;
+    }
+    .letter-modal {
+      display: none;
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      line-height: 1.6;
+    }
+    .letter-footer {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
   </style>
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
-
-  <div id="lock-screen" class="screen">
-    <div class="lock-card" id="lock-box">
-      <div class="gold-banner">to my pretty boy</div>
-      <canvas id="preview-canvas" class="chibi-preview" width="190" height="124"></canvas>
-      <div class="snow-strip">
-        <p>passcode</p>
-        <input type="text" id="code-input" maxlength="8" placeholder="••••" inputmode="numeric" autocomplete="off" />
-        <br />
-        <button type="button" class="cute-btn" id="unlock-btn">Unlock</button>
-        <div id="error-msg"></div>
+  <main class="panel" aria-label="Game">
+    <div class="hud">
+      <strong id="month-label">Month: 1 / 12</strong>
+      <div>
+        <button id="jump-btn" type="button">Jump (Space)</button>
+        <button id="reset-btn" type="button">Restart</button>
+        <button id="letter-btn" type="button">Preview Letter</button>
       </div>
     </div>
-  </div>
-
-  <div id="game-ui" class="hidden">
-    <div id="hud">
-      <div id="month-indicator">January</div>
-      <div>12 Months</div>
+    <canvas id="game-canvas" width="672" height="320"></canvas>
+    <div id="letter-modal" class="letter-modal">
+      <h2>You made it through all 12 months!</h2>
+      <p>Happy holidays—bear, puppy, and all 12 winter platforms cleared.</p>
+      <div class="letter-footer">Lock screen removed for testing.</div>
     </div>
-    <div id="tap-hint">Click or tap anywhere to jump</div>
-    <div id="win-title">happy 1 year anniversary baby</div>
-    <button type="button" class="cute-btn" id="to-map-btn">click to view our map</button>
-  </div>
-
-  <div id="letter-screen" class="screen hidden">
-    <canvas id="flight-canvas"></canvas>
-    <div id="paper-modal">
-      <div class="letter-header">
-        <span>South Korea — Lithuania</span>
-        <span>12.25.2026</span>
-      </div>
-      <div class="letter-body"></div>
-      <div class="letter-footer">
-        <button type="button" class="cute-btn" style="font-size: 14px; padding: 10px 20px;" onclick="location.reload()">Play Again</button>
-      </div>
-    </div>
-  </div>
+  </main>
 
   <script>
-    var gameStarted = false;
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const monthLabel = document.getElementById("month-label");
+    const letterModal = document.getElementById("letter-modal");
 
-    function unlockGame(silent) {
-      var input = document.getElementById("code-input");
-      var lockScreen = document.getElementById("lock-screen");
-      var lockBox = document.getElementById("lock-box");
-      var errorMsg = document.getElementById("error-msg");
-      var gameUI = document.getElementById("game-ui");
-      var val = input.value.replace(/\s+/g, "");
-      if (val === "1225") {
-        input.blur();
-        lockScreen.classList.add("hidden");
-        gameUI.classList.remove("hidden");
-        gameStarted = true;
-      } else if (!silent) {
-        errorMsg.textContent = "Wrong passcode! Try again.";
-        lockBox.classList.remove("shake");
-        void lockBox.offsetWidth;
-        lockBox.classList.add("shake");
-        input.value = "";
-        input.focus();
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const landBlocks = MONTHS.map((name, i) => ({
+      name,
+      x: 24 + i * 52,
+      y: 250 - (i % 3) * 14,
+      w: 44,
+      h: 14,
+      cleared: false
+    }));
+
+    const snowflakes = Array.from({ length: 45 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: 1.5 + Math.random() * 2.5,
+      speed: 0.7 + Math.random() * 1.4
+    }));
+
+    const player = { x: 40, y: 210, vy: 0, r: 14, grounded: false, monthIndex: 0, won: false };
+    let winGlowAlpha = 0;
+    let lastTick = Date.now();
+
+    function jump() {
+      if (player.won) return;
+      if (player.grounded) {
+        player.vy = -8.5;
+        player.grounded = false;
       }
     }
 
-    document.getElementById("unlock-btn").addEventListener("click", function() {
-      unlockGame(false);
-    });
-
-    document.getElementById("code-input").addEventListener("input", function() {
-      if (this.value.replace(/\s+/g, "") === "1225") {
-        unlockGame(true);
-      }
-    });
-
-    document.getElementById("code-input").addEventListener("keydown", function(e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        unlockGame(false);
-      }
-    });
-
-    if (!CanvasRenderingContext2D.prototype.roundRect) {
-      CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
-        r = Math.min(r, w / 2, h / 2);
-        this.moveTo(x + r, y);
-        this.arcTo(x + w, y, x + w, y + h, r);
-        this.arcTo(x + w, y + h, x, y + h, r);
-        this.arcTo(x, y + h, x, y, r);
-        this.arcTo(x, y, x + w, y, r);
-        this.closePath();
-        return this;
-      };
+    function resetGame() {
+      player.x = 40;
+      player.y = 210;
+      player.vy = 0;
+      player.grounded = false;
+      player.monthIndex = 0;
+      player.won = false;
+      winGlowAlpha = 0;
+      landBlocks.forEach((b) => { b.cleared = false; });
+      letterModal.style.display = "none";
+      monthLabel.textContent = "Month: 1 / 12";
     }
 
-    function drawArm(c, sx, sy, ang, sc, cc, ink) {
-      c.save();
-      c.translate(sx, sy);
-      c.rotate(ang);
-      c.fillStyle = sc;
-      c.strokeStyle = ink;
-      c.lineWidth = 1.7;
-      c.beginPath();
-      c.roundRect(-3.5, 0, 7, 14, 3.5);
-      c.fill();
-      c.stroke();
-      c.fillStyle = "#ffe8dc";
-      c.beginPath();
-      c.arc(0, 15.5, 3, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-      if (cc) {
-        c.fillStyle = cc;
-        c.fillRect(-3, 11.5, 6, 2.2);
-      }
-      c.restore();
+    function toggleLetter() {
+      const isOpen = letterModal.style.display === "block";
+      letterModal.style.display = isOpen ? "none" : "block";
     }
 
-    function drawHair(c, mc, lc) {
-      var ink = "#2b2320";
-      c.fillStyle = mc;
-      c.strokeStyle = ink;
-      c.lineWidth = 1.8;
-      c.lineJoin = "round";
-      c.beginPath();
-      c.moveTo(13, 24);
-      c.lineTo(12, 18);
-      c.quadraticCurveTo(13, 10, 22, 9);
-      c.lineTo(24, 5.5);
-      c.lineTo(27.5, 8.5);
-      c.lineTo(31, 6);
-      c.lineTo(32.5, 9);
-      c.quadraticCurveTo(43, 10, 44, 18);
-      c.lineTo(43, 24);
-      c.lineTo(40.5, 21.5);
-      c.lineTo(38.5, 25.5);
-      c.lineTo(35.5, 20.5);
-      c.lineTo(32.5, 26);
-      c.lineTo(29, 20);
-      c.lineTo(26, 26.5);
-      c.lineTo(23, 20.5);
-      c.lineTo(19.5, 25.5);
-      c.lineTo(17, 21.5);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.strokeStyle = lc;
-      c.lineWidth = 1.3;
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(21, 12);
-      c.quadraticCurveTo(19, 16, 20, 20);
-      c.moveTo(28, 11);
-      c.quadraticCurveTo(27, 15, 28, 19);
-      c.moveTo(35, 12);
-      c.quadraticCurveTo(37, 16, 36, 20);
-      c.stroke();
-    }
+    function update() {
+      const now = Date.now();
+      const dt = Math.min((now - lastTick) / 16.67, 2);
+      lastTick = now;
 
-    function drawChibi(c, x, y, type, wc, facing, isJ, isK) {
-      c.save();
-      c.translate(Math.round(x), Math.round(y));
-      if (facing === -1) {
-        c.translate(56, 0);
-        c.scale(-1, 1);
-      }
-      var ink = "#2b2320";
-      var bob = isK ? 0 : Math.abs(Math.sin(wc)) * 2.2;
-      var leg = isK ? 0 : Math.sin(wc) * 5;
-      var fArm = isK ? -0.75 : (isJ ? -0.65 : Math.sin(wc) * 0.55);
-      var bArm = isK ? -0.35 : (isJ ? 0.65 : -Math.sin(wc) * 0.55);
-
-      c.fillStyle = "rgba(15, 25, 40, 0.25)";
-      c.beginPath();
-      c.ellipse(28, 76, 17, 4.5, 0, 0, Math.PI * 2);
-      c.fill();
-
-      c.translate(0, -bob);
-      drawArm(c, 40, 40, bArm, type === "marcel" ? "#23252a" : "#ffffff", type === "marcel" ? "#ffffff" : null, ink);
-
-      c.fillStyle = "#252932";
-      c.strokeStyle = ink;
-      c.lineWidth = 1.7;
-      c.beginPath();
-      c.roundRect(17, 56 + leg * 0.4, 9, 15, 4);
-      c.roundRect(30, 56 - leg * 0.4, 9, 15, 4);
-      c.fill();
-      c.stroke();
-
-      c.fillStyle = "#ffffff";
-      c.beginPath();
-      c.roundRect(16, 68 + leg * 0.4, 11, 5.5, 3);
-      c.roundRect(29, 68 - leg * 0.4, 11, 5.5, 3);
-      c.fill();
-      c.stroke();
-
-      if (isK) {
-        c.translate(28, 38);
-        c.rotate(0.08);
-        c.translate(-28, -38);
-      }
-
-      if (type === "marcel") {
-        c.fillStyle = "#23252a";
-        c.beginPath();
-        c.roundRect(14, 37, 28, 22, 9);
-        c.fill();
-        c.stroke();
-
-        c.fillStyle = "#ffffff";
-        c.beginPath();
-        c.moveTo(20, 37);
-        c.lineTo(36, 37);
-        c.lineTo(28, 47);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        drawArm(c, 16, 40, fArm, "#23252a", "#ffffff", ink);
-
-        c.fillStyle = "#ffe8dc";
-        c.beginPath();
-        c.arc(13.5, 26, 2.8, 0, Math.PI * 2);
-        c.arc(42.5, 26, 2.8, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-
-        c.beginPath();
-        c.roundRect(14, 13, 28, 25, 13);
-        c.fill();
-        c.stroke();
-
-        if (isK) {
-          c.fillStyle = "rgba(255, 110, 130, 0.55)";
-          c.beginPath();
-          c.ellipse(20, 30, 3.2, 1.8, 0, 0, Math.PI * 2);
-          c.ellipse(36, 30, 3.2, 1.8, 0, 0, Math.PI * 2);
-          c.fill();
-
-          c.strokeStyle = ink;
-          c.lineWidth = 2;
-          c.lineCap = "round";
-          c.beginPath();
-          c.arc(22.5, 27, 2.8, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-          c.beginPath();
-          c.arc(35.5, 27, 2.8, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-        } else {
-          c.fillStyle = "#232024";
-          c.beginPath();
-          c.ellipse(21.5, 26.5, 2.9, 3.8, 0, 0, Math.PI * 2);
-          c.ellipse(34.5, 26.5, 2.9, 3.8, 0, 0, Math.PI * 2);
-          c.fill();
-
-          c.strokeStyle = ink;
-          c.lineWidth = 2;
-          c.beginPath();
-          c.arc(21.5, 26, 3.3, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-          c.beginPath();
-          c.arc(34.5, 26, 3.3, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-
-          c.fillStyle = "#ffffff";
-          c.beginPath();
-          c.arc(20.6, 25, 1.3, 0, Math.PI * 2);
-          c.arc(22.4, 27.6, 0.65, 0, Math.PI * 2);
-          c.arc(33.6, 25, 1.3, 0, Math.PI * 2);
-          c.arc(35.4, 27.6, 0.65, 0, Math.PI * 2);
-          c.fill();
-
-          c.strokeStyle = ink;
-          c.lineWidth = 1.5;
-          c.lineCap = "round";
-          c.beginPath();
-          c.arc(28, 31.2, 2.2, 0.15 * Math.PI, 0.85 * Math.PI);
-          c.stroke();
+      for (const flake of snowflakes) {
+        flake.y += flake.speed * dt;
+        if (flake.y > canvas.height) {
+          flake.y = -4;
+          flake.x = Math.random() * canvas.width;
         }
-        drawHair(c, "#edd7ad", "#c9af82");
+      }
+
+      if (!player.won) {
+        player.x += 1.35 * dt;
+        player.vy += 0.42 * dt;
+        player.y += player.vy * dt;
+        player.grounded = false;
+
+        for (let i = 0; i < landBlocks.length; i++) {
+          const b = landBlocks[i];
+          const withinX = player.x + player.r > b.x && player.x - player.r < b.x + b.w;
+          const landing = player.vy >= 0 && player.y + player.r >= b.y && player.y + player.r <= b.y + b.h + 8;
+          if (withinX && landing) {
+            player.y = b.y - player.r;
+            player.vy = 0;
+            player.grounded = true;
+            b.cleared = true;
+            player.monthIndex = Math.max(player.monthIndex, i);
+            monthLabel.textContent = `Month: ${player.monthIndex + 1} / 12 (${b.name})`;
+          }
+        }
+
+        if (player.y > canvas.height + 30) resetGame();
+        if (player.x >= canvas.width - 36) {
+          player.won = true;
+          letterModal.style.display = "block";
+        }
       } else {
-        c.fillStyle = "#ffffff";
-        c.beginPath();
-        c.roundRect(14, 37, 28, 22, 9);
-        c.fill();
-        c.stroke();
-
-        c.strokeStyle = "#94a3b8";
-        c.lineWidth = 1.4;
-        c.beginPath();
-        c.moveTo(21, 37);
-        c.lineTo(25.5, 42);
-        c.moveTo(35, 37);
-        c.lineTo(30.5, 42);
-        c.stroke();
-
-        c.fillStyle = "#23252a";
-        c.strokeStyle = ink;
-        c.lineWidth = 1.5;
-        c.beginPath();
-        c.moveTo(26.5, 39);
-        c.lineTo(29.5, 39);
-        c.lineTo(30.4, 53);
-        c.lineTo(28, 56.5);
-        c.lineTo(25.6, 53);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        drawArm(c, 16, 40, isK ? -0.75 : fArm * 0.5, "#ffffff", null, ink);
-
-        c.fillStyle = "#ffe8dc";
-        c.strokeStyle = ink;
-        c.lineWidth = 1.7;
-        c.beginPath();
-        c.arc(13.5, 26, 2.8, 0, Math.PI * 2);
-        c.arc(42.5, 26, 2.8, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-
-        c.beginPath();
-        c.roundRect(14, 13, 28, 25, 13);
-        c.fill();
-        c.stroke();
-
-        if (isK) {
-          c.fillStyle = "rgba(255, 110, 130, 0.55)";
-          c.beginPath();
-          c.ellipse(20, 30, 3.2, 1.8, 0, 0, Math.PI * 2);
-          c.ellipse(36, 30, 3.2, 1.8, 0, 0, Math.PI * 2);
-          c.fill();
-
-          c.strokeStyle = ink;
-          c.lineWidth = 2;
-          c.lineCap = "round";
-          c.beginPath();
-          c.arc(22.5, 27, 2.8, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-          c.beginPath();
-          c.arc(35.5, 27, 2.8, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-        } else {
-          c.fillStyle = "#232024";
-          c.beginPath();
-          c.ellipse(21.5, 26.5, 2.9, 3.8, 0, 0, Math.PI * 2);
-          c.ellipse(34.5, 26.5, 2.9, 3.8, 0, 0, Math.PI * 2);
-          c.fill();
-
-          c.strokeStyle = ink;
-          c.lineWidth = 2;
-          c.beginPath();
-          c.arc(21.5, 26, 3.3, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-          c.beginPath();
-          c.arc(34.5, 26, 3.3, Math.PI * 1.1, Math.PI * 1.9);
-          c.stroke();
-
-          c.fillStyle = "#ffffff";
-          c.beginPath();
-          c.arc(20.6, 25, 1.3, 0, Math.PI * 2);
-          c.arc(22.4, 27.6, 0.65, 0, Math.PI * 2);
-          c.arc(33.6, 25, 1.3, 0, Math.PI * 2);
-          c.arc(35.4, 27.6, 0.65, 0, Math.PI * 2);
-          c.fill();
-
-          c.fillStyle = "#f28482";
-          c.strokeStyle = ink;
-          c.lineWidth = 1.4;
-          c.beginPath();
-          c.arc(28, 30.8, 2.4, 0, Math.PI);
-          c.closePath();
-          c.fill();
-          c.stroke();
-        }
-        drawHair(c, "#2d2a2e", "#181619");
+        winGlowAlpha = Math.min(0.35, winGlowAlpha + 0.02 * dt);
       }
-      c.restore();
     }
 
-    function drawPreview() {
-      var pc = document.getElementById("preview-canvas");
-      var pctx = pc.getContext("2d");
-      pctx.clearRect(0, 0, 190, 124);
-      pctx.fillStyle = "#e63946";
-      pctx.beginPath();
-      var hx = 95, hy = 20;
-      pctx.moveTo(hx, hy + 4);
-      pctx.bezierCurveTo(hx, hy, hx - 9, hy, hx - 9, hy + 5);
-      pctx.bezierCurveTo(hx - 9, hy + 10, hx, hy + 14, hx, hy + 17);
-      pctx.bezierCurveTo(hx, hy + 14, hx + 9, hy + 10, hx + 9, hy + 5);
-      pctx.bezierCurveTo(hx + 9, hy, hx, hy, hx, hy + 4);
-      pctx.fill();
-      drawChibi(pctx, 34, 38, "you", 0.4, 1, false, false);
-      drawChibi(pctx, 98, 38, "marcel", -0.4, -1, false, false);
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (player.won) {
+        ctx.fillStyle = `rgba(217, 4, 41, ${winGlowAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      for (const flake of snowflakes) {
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const b of landBlocks) {
+        ctx.fillStyle = b.cleared ? "#22c55e" : "#e2e8f0";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillText(b.name, b.x + 8, b.y + 26);
+      }
+
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      const dogX = Math.max(18, player.x - 28);
+      const dogY = Math.min(canvas.height - 24, player.y + 6);
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(dogX, dogY, 9, 0, Math.PI * 2);
+      ctx.fill();
     }
-    drawPreview();
 
-    var canvas = document.getElementById("game-canvas");
-    var ctx = canvas.getContext("2d");
-    var toMapBtn = document.getElementById("to-map-btn");
-    var winTitle = document.getElementById("win-title");
-    var W = window.innerWidth;
-    var H = window.innerHeight;
-
-    function resize() {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
     }
-    window.addEventListener("resize", resize);
-    resize();
 
-    var snowflakes = Array.from({ length: 90 }, function() {
-      return {
-        x: Math.random() * 2000,
-        y: Math.random() * 1000,
-        r: 1.5 + Math.random() * 2.5,
-        speedY: 0.55 + Math.random() * 1.1,
-        drift: Math.random() * Math.PI * 2
-      };
-    });
-
-    var pineTrees = Array.from({ length: 40 }, function(_, i) {
-      return {
-        x: i * 110 + (i % 2) * 35,
-        scale: 0.75 + (i % 3) * 0.25
-      };
-    });
-
-    var monthNames = [
-      "January", "February", "March", "April",
-      "May", "June", "July", "August",
-      "September", "October", "November", "December"
-    ];
-
-    var startX = 80;
-    var baseY = Math.min(H * 0.74, 560);
-
-    var platforms = monthNames.map(function(label, i) {
-      return {
-        index: i,
-        label: label,
-        x: startX + i * 195,
-        y: baseY - (i * 38),
-        w: i === 11 ? 235 : 145,
-        h: 30
-      };
-    });
-
-    var player = {
-      x: platforms[0].x + 45,
-      y: platforms[0].y - 76,
-      w: 56,
-      h: 76,
-      currentIndex: 0,
-      isJumping: false,
-      jumpT: 0,
-      startX: 0,
-      startY: 0,
-      targetX: 0,
-      targetY: 0,
-      walkingToPartner: false,
-      walkCycle: 0
-    };
-
-    var partner = {
-      x: platforms[11].x + 135,
-      y: platforms[11].y - 76,
-      w: 56,
-      h: 76
-    };
-
-    var cameraX = 0;
-    var cameraY = 0;
-    var won = false;
-    var winGlowAlpha = 0;
-    var hearts = [];
-
-    function triggerJump() {
-      if (!gameStarted || won || player.isJumping || player.walkingToPartner) return;
-      if (player.currentIndex !== platforms.length - 1) {
-        var ni = player.currentIndex + 1;
-        var np = platforms[ni];
-        player.isJumping = true;
-        player.jumpT = 0;
-        player.startX = player.x;
-        player.startY = player.y;
-        player.targetX = ni === 11 ? np.x + 34 : np.x + (np.w - player.w) / 2;
-        player.targetY = np.y - player.h;
-        player.currentIndex = ni;
+    document.getElementById("jump-
